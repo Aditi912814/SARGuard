@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Fee Management | SARGuard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --glass: rgba(255, 255, 255, 0.12); --accent: #00d2ff; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=1920');
+            background-size: cover; background-position: center; font-family: 'Poppins', sans-serif;
+        }
+        .container {
+            background: var(--glass); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 20px; padding: 40px;
+            width: 90%; max-width: 450px; color: white; transition: all 0.4s ease;
+        }
+        .container.wide { max-width: 700px; }
+        h2 { text-align: center; margin-bottom: 25px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        input {
+            width: 100%; padding: 12px; margin-top: 5px; border-radius: 8px; box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: white;
+            outline: none;
+        }
+        input:focus { border-color: var(--accent); }
+        button {
+            width: 100%; padding: 14px; margin-top: 20px; border: none; border-radius: 8px;
+            background: var(--accent); color: white; font-weight: 600; cursor: pointer;
+        }
+        button:hover { background: #00b8e6; }
+        .toggle-btn { text-align: center; margin-top: 15px; font-size: 0.8rem; cursor: pointer; text-decoration: underline; color: #00d2ff; }
+        .hidden { display: none; }
+        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container" id="box">
+    <div id="signin-sec">
+        <h2>Sign In</h2>
+        <input type="email" id="login-email" placeholder="Email Address">
+        <input type="password" id="login-pass" placeholder="Password">
+        <button onclick="handleSignIn()">Sign In</button>
+        <p class="toggle-btn" onclick="toggleViews()">New Student? Register Here</p>
+    </div>
+
+    <div id="signup-sec" class="hidden">
+        <h2>Student Registration</h2>
+        <div class="grid">
+            <input type="text" id="name" placeholder="Full Name">
+            <input type="text" id="regNo" placeholder="Register No.">
+            <input type="text" id="branch" placeholder="Branch">
+            <input type="text" id="dept" placeholder="Department">
+            <input type="email" id="s-email" placeholder="Your Email">
+            <input type="password" id="reg-pass" placeholder="Create Password">
+        </div>
+        <button onclick="handleSignUp()">Create Account</button>
+        <p class="toggle-btn" onclick="toggleViews()">Already Registered? Sign In</p>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCjylr91FLNs-V6I_l3bJml72tevPfh-eE",
+        authDomain: "college-fee-management-cba9f.firebaseapp.com",
+        projectId: "college-fee-management-cba9f",
+        storageBucket: "college-fee-management-cba9f.firebasestorage.app",
+        messagingSenderId: "133120883601",
+        appId: "1:133120883601:web:791157daae08fc1bacf830",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Toggle between Sign In and Sign Up
+    window.toggleViews = () => {
+        document.getElementById('signin-sec').classList.toggle('hidden');
+        document.getElementById('signup-sec').classList.toggle('hidden');
+        document.getElementById('box').classList.toggle('wide');
+    };
+
+    // SIGN UP LOGIC
+    window.handleSignUp = async () => {
+        const email = document.getElementById('s-email').value.trim();
+        const pass = document.getElementById('reg-pass').value;
+        
+        if (!email || pass.length < 6) {
+            alert("Please enter a valid email and 6+ character password.");
+            return;
+        }
+
+        try {
+            const cred = await createUserWithEmailAndPassword(auth, email, pass);
+            await setDoc(doc(db, "students", cred.user.uid), {
+                name: document.getElementById('name').value,
+                regNo: document.getElementById('regNo').value,
+                branch: document.getElementById('branch').value,
+                dept: document.getElementById('dept').value,
+                feeStatus: "Pending"
+            });
+            alert("Account Created Successfully!");
+            window.location.href = "dashboard.html";
+        } catch (err) {
+            alert("Registration Error: " + err.message);
+        }
+    };
+
+    // SIGN IN LOGIC
+   window.handleSignIn = async () => {
+    const email = document.getElementById('login-email').value.trim();
+    const pass = document.getElementById('login-pass').value;
+
+    try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        alert("Logged In Successfully!");
+        
+        // This is the correct path because dashboard.html is in the same folder
+        window.location.href = "dashboard.html"; 
+
+    } catch (err) {
+        alert("Login Error: " + err.message);
+    }
+};
+</script>
+</body>
+</html>

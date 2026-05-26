@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --glass: rgba(255, 255, 255, 0.1); 
+            --accent: #00d2ff; 
+            --success: #00ff88; 
+            --warning: #ffcc00; 
+            --card-bg: rgba(15, 32, 39, 0.7);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Navigation Bar */
+        nav {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-sizing: border-box;
+        }
+
+        .logout-btn {
+            background: #ff4b2b;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .logout-btn:hover { background: #ff320d; transform: scale(1.05); }
+
+        /* Main Grid Layout */
+        .main-container {
+            width: 100%;
+            max-width: 1100px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        h3 { margin-top: 0; color: var(--accent); border-bottom: 2px solid var(--accent); display: inline-block; padding-bottom: 5px; }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+            font-size: 1rem;
+        }
+
+        .label { color: rgba(255,255,255,0.6); }
+        .value { font-weight: 600; }
+
+        /* Fee Section */
+        .fee-status {
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 8px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .status-paid { background: rgba(0, 255, 136, 0.15); color: var(--success); border: 1px solid var(--success); }
+        .status-pending { background: rgba(255, 204, 0, 0.15); color: var(--warning); border: 1px solid var(--warning); }
+
+        .fee-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .total-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 210, 255, 0.1);
+            border-radius: 12px;
+            border: 1px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) { .main-container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h2 style="margin:0; letter-spacing: 1px;">STUDENT <span style="font-weight:300;">PORTAL</span></h2>
+    <button class="logout-btn" onclick="handleLogout()">Logout</button>
+</nav>
+
+<div class="main-container">
+    <div class="card">
+        <h3>Welcome, <span id="student-name">Loading...</span></h3>
+        <div class="detail-row"><span class="label">Registration No:</span> <span class="value" id="display-reg">...</span></div>
+        <div class="detail-row"><span class="label">Branch:</span> <span class="value" id="display-branch">...</span></div>
+        <div class="detail-row"><span class="label">Department:</span> <span class="value" id="display-dept">...</span></div>
+        <div class="detail-row"><span class="label">College Email:</span> <span class="value" id="display-email" style="font-size: 0.8rem;">...</span></div>
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <h3>Fee Statement</h3>
+        <br>
+        <div id="fee-badge" class="fee-status status-pending">Checking...</div>
+
+        <div style="text-align: left; width: 100%;">
+            <div class="fee-item"><span>Tuition Fee</span> <span id="view-tuition">₹ 0</span></div>
+            <div class="fee-item"><span>Library Fee</span> <span id="view-library">₹ 0</span></div>
+            <div class="fee-item"><span>Exam Fee</span> <span id="view-exam">₹ 0</span></div>
+            
+            <div class="total-box">
+                <span>Total Amount</span>
+                <span id="view-total" style="color: var(--accent);">₹ 0</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCjylr91FLNs-V6I_l3bJml72tevPfh-eE",
+        authDomain: "college-fee-management-cba9f.firebaseapp.com",
+        projectId: "college-fee-management-cba9f",
+        storageBucket: "college-fee-management-cba9f.firebasestorage.app",
+        messagingSenderId: "133120883601",
+        appId: "1:133120883601:web:791157daae08fc1bacf830",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            const docRef = doc(db, "students", user.uid);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                
+                document.getElementById('student-name').innerText = data.name || "Student";
+                document.getElementById('display-reg').innerText = data.regNo || "N/A";
+                document.getElementById('display-branch').innerText = data.branch || "N/A";
+                document.getElementById('display-dept').innerText = data.dept || "N/A";
+                document.getElementById('display-email').innerText = data.collegeEmail || user.email;
+
+                // Match your database screenshot names exactly
+                const tuition = data['tution fee'] || 0;
+const status = data['Fee status'] || "pending";
+                const exam = Number(data.examfee) || 0;
+                const total = tuition + library + exam;
+
+                document.getElementById('view-tuition').innerText = "₹ " + tuition.toLocaleString('en-IN');
+                document.getElementById('view-library').innerText = "₹ " + library.toLocaleString('en-IN');
+                document.getElementById('view-exam').innerText = "₹ " + exam.toLocaleString('en-IN');
+                document.getElementById('view-total').innerText = "₹ " + total.toLocaleString('en-IN');
+
+                const badge = document.getElementById('fee-badge');
+                if (data['Fee status'] === "paid") {
+                    badge.innerText = "Verified: Paid";
+                    badge.className = "fee-status status-paid";
+                } else {
+                    badge.innerText = "Payment Pending";
+                    badge.className = "fee-status status-pending";
+                }
+            } else {
+                document.getElementById('student-name').innerText = "User Not Found";
+            }
+        } else {
+            window.location.href = "index.html";
+        }
+    });
+
+    window.handleLogout = () => {
+        signOut(auth).then(() => {
+            window.location.href = "index.html";
+        });
+    };
+</script>
+</body>
+</html>

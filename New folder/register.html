@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration | SARGuard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --glass: rgba(255, 255, 255, 0.12); --accent: #00d2ff; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), 
+                        url('https://images.unsplash.com/photo-1523050335102-c62f3b3b7138?auto=format&fit=crop&q=80&w=1920');
+            background-size: cover; background-position: center; font-family: 'Poppins', sans-serif;
+        }
+        .container {
+            background: var(--glass); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 20px; padding: 40px;
+            width: 90%; max-width: 700px; color: white; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        h2 { text-align: center; margin-bottom: 25px; letter-spacing: 1px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .input-group { margin-bottom: 5px; }
+        label { font-size: 0.8rem; color: rgba(255,255,255,0.7); margin-left: 5px; }
+        input {
+            width: 100%; padding: 12px; margin-top: 5px; border-radius: 8px; box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: white;
+            outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--accent); background: rgba(255,255,255,0.2); }
+        button {
+            width: 100%; padding: 14px; margin-top: 25px; border: none; border-radius: 8px;
+            background: var(--accent); color: white; font-weight: 600; cursor: pointer;
+            transition: 0.3s; box-shadow: 0 4px 15px rgba(0, 210, 255, 0.3);
+        }
+        button:hover { background: #00b8e6; transform: translateY(-2px); }
+        .login-link { text-align: center; margin-top: 20px; font-size: 0.9rem; }
+        .login-link a { color: var(--accent); text-decoration: none; font-weight: 600; }
+        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Student Registration</h2>
+    <div class="grid">
+        <div class="input-group">
+            <label>Full Name</label>
+            <input type="text" id="name" placeholder="Enter Full Name">
+        </div>
+        <div class="input-group">
+            <label>Registration Number</label>
+            <input type="text" id="regNo" placeholder="RA2411...">
+        </div>
+        <div class="input-group">
+            <label>Branch</label>
+            <input type="text" id="branch" placeholder="e.g. AIML">
+        </div>
+        <div class="input-group">
+            <label>Department</label>
+            <input type="text" id="dept" placeholder="Computing Tech">
+        </div>
+        <div class="input-group">
+            <label>Personal Email (Login Email)</label>
+            <input type="email" id="s-email" placeholder="example@gmail.com">
+        </div>
+        <div class="input-group">
+            <label>Parent's Email</label>
+            <input type="email" id="p-email" placeholder="parent@gmail.com">
+        </div>
+        <div class="input-group">
+            <label>College Email</label>
+            <input type="email" id="c-email" placeholder="id@srmist.edu.in">
+        </div>
+        <div class="input-group">
+            <label>Mobile Number</label>
+            <input type="tel" id="phone" placeholder="98XXXXXXXX">
+        </div>
+        <div class="input-group" style="grid-column: span 2;">
+            <label>Create Password (min 6 characters)</label>
+            <input type="password" id="reg-pass" placeholder="••••••••">
+        </div>
+    </div>
+    
+    <button onclick="handleSignUp()">Create Account</button>
+    
+    <div class="login-link">
+        Already have an account? <a href="index.html">Sign In</a>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCjylr91FLNs-V6I_l3bJml72tevPfh-eE",
+        authDomain: "college-fee-management-cba9f.firebaseapp.com",
+        projectId: "college-fee-management-cba9f",
+        storageBucket: "college-fee-management-cba9f.firebasestorage.app",
+        messagingSenderId: "133120883601",
+        appId: "1:133120883601:web:791157daae08fc1bacf830",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    window.handleSignUp = async () => {
+        const email = document.getElementById('s-email').value.trim();
+        const pass = document.getElementById('reg-pass').value;
+        
+        // Basic Validation
+        if(!email || pass.length < 6) {
+            alert("Please provide a valid email and a password of at least 6 characters.");
+            return;
+        }
+
+        try {
+            const cred = await createUserWithEmailAndPassword(auth, email, pass);
+            
+            // Save additional student details to Firestore
+            await setDoc(doc(db, "students", cred.user.uid), {
+                name: document.getElementById('name').value,
+                regNo: document.getElementById('regNo').value,
+                branch: document.getElementById('branch').value,
+                dept: document.getElementById('dept').value,
+                parentEmail: document.getElementById('p-email').value,
+                collegeEmail: document.getElementById('c-email').value,
+                phone: document.getElementById('phone').value,
+                feeStatus: "Pending" // Default status
+            });
+
+            alert("Account Created Successfully!");
+            window.location.href = "dashboard.html"; 
+            
+        } catch (err) {
+            alert("Error: " + err.message);
+        }
+    };
+</script>
+</body>
+</html>
